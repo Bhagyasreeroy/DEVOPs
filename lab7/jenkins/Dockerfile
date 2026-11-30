@@ -1,7 +1,7 @@
 FROM jenkins/jenkins:lts-jdk17
 USER root
 # Docker CLI so pipeline steps can build and run images through the host's Docker socket
-RUN apt-get update && apt-get install -y --no-install-recommends docker.io curl \
+RUN apt-get update && apt-get install -y --no-install-recommends docker-cli curl \
     && rm -rf /var/lib/apt/lists/*
 USER jenkins
 RUN jenkins-plugin-cli --plugins \
