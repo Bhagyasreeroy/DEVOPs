@@ -14,6 +14,13 @@ jobs:
   - script: >
       pipelineJob('lab7-pipeline') {
         description('Build, test and deploy the Lab 7 Flask app')
+        properties {
+          pipelineTriggers {
+            triggers {
+              pollSCM { scmpoll_spec('H/2 * * * *') }
+            }
+          }
+        }
         definition {
           cpsScm {
             scm {
