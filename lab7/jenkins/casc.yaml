@@ -1,0 +1,28 @@
+jenkins:
+  systemMessage: "Lab 7 - Jenkins CI/CD (configured as code)"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: ${JENKINS_ADMIN_PASSWORD}
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: true
+jobs:
+  - script: >
+      pipelineJob('lab7-pipeline') {
+        description('Build, test and deploy the Lab 7 Flask app')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/Bhagyasreeroy/DEVOPs.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('lab7/Jenkinsfile')
+          }
+        }
+      }
