@@ -16,5 +16,6 @@ __pycache__/
 .venv/
 venv/
 
-# Node (in case tooling is added later)
-node_modules/
+
+# Local secrets (e.g. lab7 Jenkins admin password)
+.env

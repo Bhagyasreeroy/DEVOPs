@@ -1,0 +1,59 @@
+pipeline {
+    agent any
+
+    environment {
+        IMAGE    = 'lab7-app'
+        TAG      = "${env.BUILD_NUMBER}"
+        APP_PORT = '5050'
+    }
+
+    triggers {
+        pollSCM('H/2 * * * *')   // check GitHub for new commits every ~2 minutes
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                sh 'git log -1 --oneline'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir('lab7') {
+                    sh 'docker build --build-arg APP_VERSION=jenkins-${TAG} -t ${IMAGE}:${TAG} -t ${IMAGE}:latest .'
+                }
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh 'docker run --rm ${IMAGE}:${TAG} pytest -v'
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sh '''
+                    docker rm -f ${IMAGE} || true
+                    docker run -d --name ${IMAGE} -p ${APP_PORT}:5000 ${IMAGE}:${TAG}
+                '''
+            }
+        }
+
+        stage('Smoke Test') {
+            steps {
+                sh '''
+                    sleep 3
+                    curl -fsS http://host.docker.internal:${APP_PORT}/health
+                '''
+            }
+        }
+    }
+
+    post {
+        success { echo "Deployed ${IMAGE}:${TAG} on http://localhost:${APP_PORT}" }
+        failure { echo 'Pipeline failed - deployment skipped or broken' }
+    }
+}
