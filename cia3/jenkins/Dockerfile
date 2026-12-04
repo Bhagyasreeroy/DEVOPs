@@ -7,7 +7,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends docker-cli curl
     && curl -fsSLo /usr/local/bin/kubectl "https://dl.k8s.io/release/v1.37.3/bin/linux/${TARGETARCH}/kubectl" \
     && chmod +x /usr/local/bin/kubectl \
     && curl -fsSL "https://get.helm.sh/helm-v4.3.2-linux-${TARGETARCH}.tar.gz" | tar -xz -C /tmp \
-    && mv /tmp/linux-${TARGETARCH}/helm /usr/local/bin/helm
+    && mv /tmp/linux-${TARGETARCH}/helm /usr/local/bin/helm \
+    && git config --system --add safe.directory '*'   # workspace may be owned by another uid
 USER jenkins
 RUN jenkins-plugin-cli --plugins \
     workflow-aggregator git github pipeline-stage-view pipeline-graph-view \
