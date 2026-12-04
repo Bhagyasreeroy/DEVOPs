@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cia3-app
+description: CIA-III orders service with monitoring (ServiceMonitor + PrometheusRule)
+type: application
+version: 1.0.0
+appVersion: "1.0"

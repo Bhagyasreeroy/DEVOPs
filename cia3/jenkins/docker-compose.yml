@@ -1,0 +1,23 @@
+name: cia3-jenkins
+# Jenkins joins minikube's Docker network so it can reach the Kubernetes API
+# server directly. Run jenkins/setup.sh first.
+services:
+  jenkins:
+    build: .
+    container_name: cia3-jenkins
+    user: root            # lab only: lets the jenkins process use the mounted Docker socket
+    ports:
+      - "8080:8080"
+    environment:
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?set JENKINS_ADMIN_PASSWORD}
+      KUBECONFIG: /minikube/kubeconfig
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./minikube:/minikube:ro
+    networks: [minikube]
+volumes:
+  jenkins_home:
+networks:
+  minikube:
+    external: true
