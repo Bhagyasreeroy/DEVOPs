@@ -1,0 +1,23 @@
+replicaCount: 2
+
+image:
+  repository: cia3-app
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: NodePort
+  port: 80
+  nodePort: 30090
+
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { cpu: 250m, memory: 128Mi }
+
+# small in-cluster traffic generator so the dashboards always have data
+loadgen:
+  enabled: true
+
+monitoring:
+  enabled: true
+  releaseLabel: monitoring   # must match the kube-prometheus-stack release name

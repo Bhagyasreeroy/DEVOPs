@@ -1,0 +1,26 @@
+{{- if .Values.loadgen.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-loadgen
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: {{ .Release.Name }}-loadgen }
+  template:
+    metadata:
+      labels: { app: {{ .Release.Name }}-loadgen }
+    spec:
+      containers:
+        - name: loadgen
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args:
+            - while true; do
+                wget -qO- http://{{ .Release.Name }}/api/orders >/dev/null 2>&1;
+                wget -qO- --post-data='' http://{{ .Release.Name }}/api/orders >/dev/null 2>&1;
+                sleep 0.5;
+              done
+          resources:
+            requests: { cpu: 10m, memory: 8Mi }
+{{- end }}

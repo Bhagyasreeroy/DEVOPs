@@ -1,0 +1,52 @@
+# kube-prometheus-stack values for a single-node minikube
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+    retention: 1d
+    # pick up ServiceMonitors / PrometheusRules from every namespace and release
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+
+alertmanager:
+  config:
+    route:
+      receiver: webhook-warning
+      group_by: [alertname, severity]
+      group_wait: 10s
+      group_interval: 30s
+      repeat_interval: 1h
+      routes:
+        - matchers: ['alertname = "Watchdog"']
+          receiver: "null"
+        - matchers: ['severity = "critical"']
+          receiver: webhook-critical
+    receivers:
+      - name: "null"
+      - name: webhook-warning
+        webhook_configs:
+          - url: http://alert-receiver.monitoring:8080/warning
+            send_resolved: true
+      - name: webhook-critical
+        webhook_configs:
+          - url: http://alert-receiver.monitoring:8080/critical
+            send_resolved: true
+    inhibit_rules:
+      - source_matchers: ['alertname = "Cia3AppDown"']
+        target_matchers: ['severity = "warning"']
+
+grafana:
+  adminPassword: admin   # lab only
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      searchNamespace: ALL
+
+# control-plane components are not reachable for scraping on minikube
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }

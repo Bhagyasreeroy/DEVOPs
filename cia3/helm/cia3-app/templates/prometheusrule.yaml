@@ -1,0 +1,36 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}-alerts
+  labels:
+    release: {{ .Values.monitoring.releaseLabel }}
+spec:
+  groups:
+    - name: {{ .Release.Name }}.rules
+      rules:
+        - alert: Cia3AppDown
+          expr: absent(up{job="{{ .Release.Name }}"} == 1)
+          for: 30s
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ .Release.Name }} has no healthy pods"
+            description: "Prometheus has not scraped any {{ .Release.Name }} pod for 30 seconds."
+        - alert: Cia3HighErrorRate
+          expr: |
+            sum(rate(app_requests_total{job="{{ .Release.Name }}",status=~"5.."}[1m]))
+              / sum(rate(app_requests_total{job="{{ .Release.Name }}"}[1m])) > 0.05
+          for: 30s
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ .Release.Name }} 5xx error rate above 5%"
+            description: "{{ "{{" }} $value | humanizePercentage {{ "}}" }} of requests are failing."
+        - alert: Cia3HighLatency
+          expr: |
+            histogram_quantile(0.95, sum by (le) (rate(app_request_duration_seconds_bucket{job="{{ .Release.Name }}"}[1m]))) > 0.5
+          for: 1m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ .Release.Name }} p95 latency above 500 ms"
+            description: "p95 latency is {{ "{{" }} $value | humanizeDuration {{ "}}" }}."
+{{- end }}

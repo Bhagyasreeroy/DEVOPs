@@ -1,0 +1,96 @@
+// CIA-III: build, test and deploy the orders service to Kubernetes (minikube),
+// then confirm that Prometheus is scraping the new version.
+pipeline {
+    agent any
+
+    environment {
+        IMAGE   = 'cia3-app'
+        TAG     = "${env.BUILD_NUMBER}"
+        RELEASE = 'cia3-app'
+        NS      = 'cia3'
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                sh 'git log -1 --oneline'
+            }
+        }
+
+        stage('Build Image') {
+            steps {
+                dir('cia3/app') {
+                    sh 'docker build --build-arg APP_VERSION=jenkins-${TAG} -t ${IMAGE}:${TAG} .'
+                }
+            }
+        }
+
+        stage('Unit Tests') {
+            steps {
+                sh 'docker run --rm ${IMAGE}:${TAG} python -m pytest -v tests/'
+            }
+        }
+
+        stage('Load Image into Cluster') {
+            steps {
+                // minikube runs containerd: import the image into the node's image store
+                // (same as "minikube image load"), so no registry is needed
+                sh '''
+                    docker save ${IMAGE}:${TAG} | docker exec -i minikube ctr -n k8s.io images import -
+                    docker exec minikube ctr -n k8s.io images ls -q | grep "${IMAGE}:${TAG}"
+                '''
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                sh '''
+                    helm upgrade --install ${RELEASE} cia3/helm/cia3-app \
+                      --namespace ${NS} --create-namespace \
+                      --set image.tag=${TAG} \
+                      --wait --timeout 3m --rollback-on-failure
+                    kubectl -n ${NS} rollout status deployment/${RELEASE}
+                    kubectl -n ${NS} get deploy,pods,svc -o wide
+                '''
+            }
+        }
+
+        stage('Smoke Test') {
+            steps {
+                sh '''
+                    URL=http://$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[0].address}'):30090
+                    curl -fsS $URL/health
+                    curl -fsS $URL/ | grep "jenkins-${TAG}"
+                '''
+            }
+        }
+
+        stage('Verify Monitoring') {
+            steps {
+                // wait until Prometheus scrapes the pods of this build
+                sh '''
+                    for i in $(seq 1 18); do
+                      n=$(kubectl -n monitoring exec sts/prometheus-monitoring-kube-prometheus-prometheus -c prometheus -- \
+                          wget -qO- "localhost:9090/api/v1/query?query=count(app_info%7Bversion%3D%22jenkins-${TAG}%22%7D)" \
+                          | sed -n 's/.*"value":\\[[^,]*,"\\([0-9]*\\)".*/\\1/p')
+                      echo "pods reporting version jenkins-${TAG}: ${n:-0}"
+                      [ "${n:-0}" -ge 1 ] && exit 0
+                      sleep 5
+                    done
+                    exit 1
+                '''
+            }
+        }
+    }
+
+    post {
+        success { echo "Deployed ${IMAGE}:${TAG} to namespace ${NS} and verified in Prometheus" }
+        failure { echo 'Pipeline failed: Helm rolled the release back to the last good revision' }
+    }
+}
