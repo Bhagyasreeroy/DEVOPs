@@ -43,7 +43,7 @@ data:
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "kube_deployment_status_replicas_available{namespace=\"cia3\",deployment=\"cia3-app\"} or vector(0)",
+              "expr": "sum(kube_deployment_status_replicas_available{namespace=\"cia3\",deployment=\"cia3-app\"}) or vector(0)",
               "legendFormat": ""
             }
           ],
@@ -101,7 +101,9 @@ data:
               },
               "refId": "A",
               "expr": "count by (version) (app_info{job=\"cia3-app\"})",
-              "legendFormat": "{{version}}"
+              "legendFormat": "{{version}}",
+              "instant": true,
+              "range": false
             }
           ],
           "fieldConfig": {
