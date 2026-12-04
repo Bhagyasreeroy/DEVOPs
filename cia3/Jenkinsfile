@@ -79,7 +79,7 @@ pipeline {
                     Q='count(app_info%7Bversion%3D%22jenkins-'${TAG}'%22%7D)'
                     for i in $(seq 1 18); do
                       n=$(kubectl get --raw "/api/v1/namespaces/monitoring/services/monitoring-kube-prometheus-prometheus:9090/proxy/api/v1/query?query=$Q" \
-                          | sed -n 's/.*"value":\[[^,]*,"\([0-9]*\)".*/\1/p')
+                          | grep -o '"value":[^]]*' | sed 's/.*,"//; s/"//')
                       echo "pods scraped by Prometheus with version jenkins-${TAG}: ${n:-0}"
                       [ "${n:-0}" -ge 2 ] && exit 0
                       sleep 5
