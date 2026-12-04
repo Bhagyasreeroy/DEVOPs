@@ -17,8 +17,8 @@ spec:
           command: ["sh", "-c"]
           args:
             - while true; do
-                wget -qO- http://{{ .Release.Name }}/api/orders >/dev/null 2>&1;
-                wget -qO- --post-data='' http://{{ .Release.Name }}/api/orders >/dev/null 2>&1;
+                wget -q -T 5 -O- http://{{ .Release.Name }}/api/orders >/dev/null 2>&1;
+                wget -q -T 5 -O- --post-data='' http://{{ .Release.Name }}/api/orders >/dev/null 2>&1;
                 sleep 0.5;
               done
           resources:
