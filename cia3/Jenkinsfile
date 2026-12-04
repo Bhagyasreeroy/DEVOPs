@@ -65,8 +65,8 @@ pipeline {
             steps {
                 sh '''
                     URL=http://$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[0].address}'):30090
-                    curl -fsS $URL/health
-                    curl -fsS $URL/ | grep "jenkins-${TAG}"
+                    curl -fsS --retry 5 --retry-all-errors --retry-delay 2 $URL/health
+                    curl -fsS --retry 5 --retry-all-errors --retry-delay 2 $URL/ | grep "jenkins-${TAG}"
                 '''
             }
         }
@@ -92,6 +92,6 @@ pipeline {
 
     post {
         success { echo "Deployed ${IMAGE}:${TAG} to namespace ${NS} and verified in Prometheus" }
-        failure { echo 'Pipeline failed: Helm rolled the release back to the last good revision' }
+        failure { echo 'Pipeline failed: a failed Helm upgrade is rolled back automatically (--rollback-on-failure)' }
     }
 }
