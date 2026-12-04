@@ -20,6 +20,10 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - { name: http, containerPort: 8080 }
+          lifecycle:
+            # keep serving while the Service stops routing to this pod during a rollout
+            preStop:
+              exec: { command: ["sleep", "5"] }
           readinessProbe:
             httpGet: { path: /health, port: http }
             periodSeconds: 5
