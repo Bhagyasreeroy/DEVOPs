@@ -44,7 +44,7 @@ box-shadow:0 4px 14px rgba(0,0,0,.12);cursor:pointer}
 footer{margin-top:30px;color:#555;font-size:15px}
 code{background:#e5e7eb;padding:2px 6px;border-radius:4px}
 </style></head><body>
-<header><h1>{{ title }}</h1><div class="sub">Which one do you prefer?</div></header>
+<header><h1>{{ title }}</h1><div class="sub">Which one do you prefer? Tap to vote!</div></header>
 <div class="cards">
  <form method="post" action="/vote/cat"><button>🐱</button><div class="count">Cats: {{ cats }}</div></form>
  <form method="post" action="/vote/dog"><button>🐶</button><div class="count">Dogs: {{ dogs }}</div></form>
