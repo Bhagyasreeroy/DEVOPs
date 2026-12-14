@@ -1,0 +1,29 @@
+# Steady user traffic so the dashboard always has request data
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cats-dogs-loadgen
+  namespace: cats-dogs-helm
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: cats-dogs-loadgen }
+  template:
+    metadata:
+      labels: { app: cats-dogs-loadgen }
+    spec:
+      containers:
+        - name: loadgen
+          image: busybox:1.37
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              while true; do
+                wget -q -T 5 -O /dev/null http://cats-dogs/ || true
+                wget -q -T 5 -O /dev/null --post-data='' http://cats-dogs/vote/cat || true
+                wget -q -T 5 -O /dev/null http://cats-dogs/api/results || true
+                [ $((RANDOM % 3)) -eq 0 ] && wget -q -T 5 -O /dev/null --post-data='' http://cats-dogs/vote/dog
+                sleep 0.5
+              done
+          resources:
+            limits: { cpu: 50m, memory: 16Mi }

@@ -440,8 +440,8 @@ data:
                 "uid": "prometheus"
               },
               "refId": "A",
-              "expr": "sum by (endpoint)(rate(app_requests_total{namespace=\"cats-dogs-helm\"}[1m]))",
-              "legendFormat": "{{endpoint}}"
+              "expr": "sum by (exported_endpoint)(rate(app_requests_total{namespace=\"cats-dogs-helm\"}[1m]))",
+              "legendFormat": "{{exported_endpoint}}"
             }
           ],
           "fieldConfig": {
