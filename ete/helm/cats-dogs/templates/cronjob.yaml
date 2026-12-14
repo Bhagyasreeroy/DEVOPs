@@ -1,0 +1,22 @@
+{{- if .Values.cleanup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-cleanup
+  labels: {{- include "cats-dogs.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.cleanup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: cleanup
+              image: curlimages/curl:8.17.0
+              args: ["-s", "-X", "POST", "http://{{ .Release.Name }}/api/maintenance/cleanup"]
+              resources:
+                limits: { cpu: 100m, memory: 32Mi }
+{{- end }}

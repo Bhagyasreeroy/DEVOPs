@@ -1,0 +1,37 @@
+replicaCount: 2
+
+image:
+  repository: cats-dogs
+  tag: v2
+  pullPolicy: IfNotPresent
+
+service:
+  type: NodePort
+  port: 80
+  nodePort: 30081
+
+resources:
+  requests: { cpu: 100m, memory: 64Mi }
+  limits: { cpu: 250m, memory: 128Mi }
+
+# Non-sensitive settings -> ConfigMap
+config:
+  appTitle: "Cats vs Dogs (Helm)"
+  themeColor: "#7c3aed"
+  retentionMinutes: "60"
+  dbHost: "votes-db.cats-dogs.svc.cluster.local"
+
+# Sample credential -> Secret. Override at install time, e.g.
+#   --set db.password=$DB_PASSWORD   (never commit real values)
+db:
+  user: votes_app
+  password: change-me
+
+cleanup:
+  enabled: true
+  schedule: "*/5 * * * *"
+
+# ServiceMonitor + PrometheusRule (needs the Prometheus Operator)
+monitoring:
+  enabled: true
+  releaseLabel: monitoring

@@ -1,0 +1,79 @@
+// ETE Q2a: CI/CD pipeline for the Cats vs Dogs application.
+// Triggered by polling GitHub every 2 minutes (pollSCM in jenkins/casc.yaml).
+pipeline {
+  agent any
+  options {
+    timestamps()
+    disableConcurrentBuilds()
+  }
+  environment {
+    IMAGE     = "eersay/cats-dogs"
+    TAG       = "${env.BUILD_NUMBER}"
+    VERSION   = "build-${env.BUILD_NUMBER}"
+    RELEASE   = "cats-dogs"
+    NS        = "cats-dogs-helm"
+    CHART     = "ete/helm/cats-dogs"
+  }
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+        sh 'git log -1 --pretty="Commit %h by %an: %s"'
+      }
+    }
+    stage('Build') {
+      steps {
+        sh 'docker build --build-arg APP_VERSION=${VERSION} -t ${IMAGE}:${TAG} -t ${IMAGE}:latest ete/app'
+        sh 'docker image ls ${IMAGE}'
+      }
+    }
+    stage('Test') {
+      steps {
+        // unit tests run inside the image that will be shipped
+        sh 'docker run --rm ${IMAGE}:${TAG} python -m pytest -v tests/'
+        sh 'helm lint ${CHART}'
+      }
+    }
+    stage('Publish Image') {
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'dockerhub',
+                         usernameVariable: 'HUB_USER', passwordVariable: 'HUB_TOKEN')]) {
+          sh '''
+            echo "$HUB_TOKEN" | docker login -u "$HUB_USER" --password-stdin
+            docker push ${IMAGE}:${TAG}
+            docker push ${IMAGE}:latest
+            docker logout
+          '''
+        }
+      }
+    }
+    stage('Deploy to Kubernetes') {
+      steps {
+        sh '''
+          helm upgrade --install ${RELEASE} ${CHART} --namespace ${NS} --create-namespace \
+            --set image.repository=${IMAGE} --set image.tag=${TAG} \
+            --wait --timeout 4m --rollback-on-failure
+          kubectl -n ${NS} rollout status deployment/${RELEASE} --timeout=2m
+          kubectl -n ${NS} get deploy,pods,svc -o wide
+        '''
+      }
+    }
+    stage('Verify') {
+      steps {
+        sh '''
+          NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[0].address}')
+          URL=http://${NODE_IP}:30081
+          kubectl -n ${NS} get deploy ${RELEASE} -o jsonpath='{.spec.template.spec.containers[0].image}{"\\n"}'
+          curl -sf --retry 5 --retry-all-errors --retry-delay 2 ${URL}/health | tee /tmp/health.json
+          echo
+          grep -q "\\"${VERSION}\\"" /tmp/health.json
+          curl -sf ${URL}/ | grep -o "version <code>[^<]*</code>"
+        '''
+      }
+    }
+  }
+  post {
+    success { echo "Deployed ${IMAGE}:${TAG} to ${NS}; the application reports version ${VERSION}" }
+    failure { echo "Pipeline failed; a failed Helm upgrade is rolled back automatically (--rollback-on-failure)" }
+  }
+}

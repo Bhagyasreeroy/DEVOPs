@@ -1,0 +1,40 @@
+{{- if .Values.monitoring.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}-alerts
+  labels:
+    {{- include "cats-dogs.labels" . | nindent 4 }}
+    release: {{ .Values.monitoring.releaseLabel }}
+spec:
+  groups:
+    - name: cats-dogs.rules
+      rules:
+        - alert: CatsDogsAppDown
+          expr: (sum(up{job="{{ .Release.Name }}", namespace="{{ .Release.Namespace }}"}) or vector(0)) == 0
+          for: 30s
+          labels: { severity: critical }
+          annotations:
+            summary: "Cats vs Dogs is unavailable"
+            description: "No {{ .Release.Name }} Pod has answered a Prometheus scrape for 30 seconds."
+        - alert: CatsDogsHighCPU
+          expr: |
+            sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="{{ .Release.Namespace }}", container="cats-dogs"}[1m]))
+              / sum by (pod) (kube_pod_container_resource_limits{namespace="{{ .Release.Namespace }}", container="cats-dogs", resource="cpu"})
+              > 0.8
+          for: 1m
+          labels: { severity: warning }
+          annotations:
+            summary: "Cats vs Dogs Pod CPU above 80% of its limit"
+            description: "{{`{{ $labels.pod }}`}} is using {{`{{ $value | humanizePercentage }}`}} of its CPU limit."
+        - alert: CatsDogsHighMemory
+          expr: |
+            sum by (pod) (container_memory_working_set_bytes{namespace="{{ .Release.Namespace }}", container="cats-dogs"})
+              / sum by (pod) (kube_pod_container_resource_limits{namespace="{{ .Release.Namespace }}", container="cats-dogs", resource="memory"})
+              > 0.8
+          for: 1m
+          labels: { severity: warning }
+          annotations:
+            summary: "Cats vs Dogs Pod memory above 80% of its limit"
+            description: "{{`{{ $labels.pod }}`}} is using {{`{{ $value | humanizePercentage }}`}} of its memory limit."
+{{- end }}

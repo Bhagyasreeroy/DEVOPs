@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cats-dogs
+  namespace: cats-dogs
+  labels:
+    app: cats-dogs
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: cats-dogs
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1          # at most one extra Pod during an update
+      maxUnavailable: 0    # never go below the desired number of Pods
+  template:
+    metadata:
+      labels:
+        app: cats-dogs
+    spec:
+      containers:
+        - name: cats-dogs
+          image: cats-dogs:v2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: cats-dogs-config      # all non-sensitive settings
+          env:
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef: { name: cats-dogs-db, key: DB_USER }
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: cats-dogs-db, key: DB_PASSWORD }
+          volumeMounts:
+            - name: db-credentials
+              mountPath: /etc/secrets
+              readOnly: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: db-credentials
+          secret:
+            secretName: cats-dogs-db
+            defaultMode: 0400           # readable only by the container user

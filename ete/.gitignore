@@ -1,0 +1,7 @@
+screenshots/
+README.md
+*.docx
+*.pdf
+ete-node-app/
+__pycache__/
+.pytest_cache/

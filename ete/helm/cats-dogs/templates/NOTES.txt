@@ -1,0 +1,3 @@
+{{ .Release.Name }} {{ .Values.image.tag }} deployed with {{ .Values.replicaCount }} replicas.
+Open it with:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ .Release.Name }} 8089:{{ .Values.service.port }}

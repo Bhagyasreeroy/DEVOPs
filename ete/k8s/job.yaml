@@ -1,0 +1,31 @@
+# One-time background task: warm up the application after a release by
+# checking every endpoint and casting a set of seed votes.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cats-dogs-seed
+  namespace: cats-dogs
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 120
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: seed
+          image: curlimages/curl:8.17.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              URL=http://cats-dogs.cats-dogs.svc.cluster.local
+              echo "Checking $URL/health"; curl -sf $URL/health; echo
+              for i in $(seq 1 6); do
+                curl -sf -X POST -H 'Content-Type: application/json' -d '{}' $URL/vote/cat > /dev/null
+                curl -sf -X POST -H 'Content-Type: application/json' -d '{}' $URL/vote/dog > /dev/null
+              done
+              echo "Seeded 12 votes"; curl -sf $URL/api/results; echo
+              echo "Done"
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { cpu: 100m, memory: 32Mi }

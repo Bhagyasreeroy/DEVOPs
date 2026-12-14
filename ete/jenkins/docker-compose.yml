@@ -1,0 +1,25 @@
+name: ete-jenkins
+# Jenkins joins the "ete" minikube Docker network so it can reach the
+# Kubernetes API server. Run jenkins/setup.sh first.
+services:
+  jenkins:
+    build: .
+    container_name: ete-jenkins
+    user: root            # lab only: lets the jenkins process use the mounted Docker socket
+    ports:
+      - "8080:8080"
+    environment:
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?set JENKINS_ADMIN_PASSWORD}
+      DOCKERHUB_USER: ${DOCKERHUB_USER:?set DOCKERHUB_USER}
+      DOCKERHUB_TOKEN: ${DOCKERHUB_TOKEN:?put a Docker Hub access token in jenkins/.env}
+      KUBECONFIG: /minikube/kubeconfig
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./minikube:/minikube:ro
+    networks: [ete]
+volumes:
+  jenkins_home:
+networks:
+  ete:
+    external: true
