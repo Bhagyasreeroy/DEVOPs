@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bookstore-config
+  namespace: bookstore
+data:
+  APP_MODE: "production"
+  WELCOME_MESSAGE: "Welcome to the Online Bookstore! Free delivery on orders above Rs 999."
+  DB_HOST: "bookstore-db.bookstore.svc.cluster.local"

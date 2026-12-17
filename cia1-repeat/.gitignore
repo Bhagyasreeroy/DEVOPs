@@ -1,0 +1,6 @@
+screenshots/
+README.md
+*.docx
+*.pdf
+chai-stall/
+__pycache__/

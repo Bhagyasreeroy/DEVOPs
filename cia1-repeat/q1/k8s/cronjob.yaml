@@ -1,0 +1,24 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: bookstore-housekeeping
+  namespace: bookstore
+spec:
+  schedule: "*/5 * * * *"          # every 5 minutes
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: housekeeping
+              image: curlimages/curl:8.17.0
+              command:
+                - sh
+                - -c
+                - |
+                  echo "Housekeeping run at $(date)"
+                  curl -s -X POST http://bookstore/api/housekeeping
